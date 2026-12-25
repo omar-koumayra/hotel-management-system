@@ -41,22 +41,20 @@ if(!$revenue) $revenue = 0;
     $res_total_result = $conn->query("SELECT SUM(total_amount) AS total_reservations FROM RESERVATIONS");
     $res_total = 0;
     if($res_total_result && $row = $res_total_result->fetch_assoc()){
-        $res_total = $row['total_reservations'];
+        $res_total = $row['total_reservations'] ?? 0;
 
     }
 
     $pay_total_result = $conn->query("SELECT SUM(amount) AS total_payments FROM PAYMENTS where status='Completed'");
     $pay_total = 0;
     if($pay_total_result && $row = $pay_total_result->fetch_assoc()){
-        $pay_total = $row['total_payments'];
+        $pay_total = $row['total_payments'] ?? 0;
 }
 
     if($res_total == $pay_total){
-        echo "<div class='alert alert-success'>Total payments match total reservations: $res_total</div>";
+        $payment_check = "<div class='alert alert-success m-3 mb-0'>Payments match reservations: $" . number_format($res_total, 2) . "</div>";
     } else {
-        echo "<div class='alert alert-danger'>
-                Mismatch! Total reservations: $res_total, Total payments: $pay_total
-            </div>";
+        $payment_check = "<div class='alert alert-warning m-3 mb-0'>Still to collect: $" . number_format($res_total - $pay_total, 2) . " (reservations $" . number_format($res_total, 2) . ", payments $" . number_format($pay_total, 2) . ")</div>";
     }
 
 ?>
@@ -403,6 +401,7 @@ if(!$revenue) $revenue = 0;
 
         <!-- MAIN CONTENT AREA -->
         <div class="col-md-10 p-0">
+            <?php echo $payment_check; ?>
             <div class="main-content">
                 
                 <!-- Header -->
@@ -413,10 +412,6 @@ if(!$revenue) $revenue = 0;
                             <p class="text-muted mb-0 mt-2">Welcome back! Here's what's happening today.</p>
                         </div>
                         <div class="d-flex gap-3 align-items-center">
-                            <button class="notification-btn">
-                                <i class="bi bi-bell fs-5"></i>
-                                <span class="notification-badge">3</span>
-                            </button>
                             <a href="add_reservation.php" class="btn btn-gradient">
                                 <i class="bi bi-plus-lg me-2"></i>New Booking
                             </a>
@@ -433,7 +428,6 @@ if(!$revenue) $revenue = 0;
                                     <div>
                                         <div class="stat-label">Reservations</div>
                                         <div class="stat-value"><?php echo $total_checkins; ?></div>
-                                        <small class="text-success"><i class="bi bi-arrow-up"></i> 12% this month</small>
                                     </div>
                                     <div class="stat-icon">
                                         <i class="bi bi-bookmark-check"></i>
@@ -475,7 +469,6 @@ if(!$revenue) $revenue = 0;
                                     <div>
                                         <div class="stat-label">Total Revenue</div>
                                         <div class="stat-value">$<?php echo number_format($revenue, 0); ?></div>
-                                        <small class="text-success"><i class="bi bi-arrow-up"></i> 8% increase</small>
                                     </div>
                                     <div class="stat-icon">
                                         <i class="bi bi-currency-dollar"></i>
@@ -504,16 +497,15 @@ if(!$revenue) $revenue = 0;
                                         <th>Check-In / Out</th>
                                         <th>Room Type</th>
                                         <th>Status</th>
-                                        <th class="text-end">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php
                                     // SQL QUERY TO FETCH REAL DATA
                                     $sql = "SELECT r.reservation_id, g.name, r.check_in_date, r.check_out_date, rt.type_name, r.status 
-                                            FROM reservations r
-                                            JOIN guests g ON r.guest_id = g.guest_id
-                                            JOIN room_types rt ON r.room_type_id = rt.type_id
+                                            FROM RESERVATIONS r
+                                            JOIN GUESTS g ON r.guest_id = g.guest_id
+                                            JOIN ROOM_TYPES rt ON r.room_type_id = rt.type_id
                                             ORDER BY r.reservation_id DESC LIMIT 5";
                                     
                                     $result = $conn->query($sql);
@@ -528,22 +520,17 @@ if(!$revenue) $revenue = 0;
                                             
                                             // Dynamic Badge Color
                                             $badge = 'secondary';
-                                            if($row['status'] == 'Confirmed') $badge = 'success';
-                                            if($row['status'] == 'Pending') $badge = 'warning';
+                                            if($row['status'] == 'Upcoming') $badge = 'success';
+                                            if($row['status'] == 'Ongoing') $badge = 'warning';
                                             if($row['status'] == 'Cancelled') $badge = 'danger';
-                                            if($row['status'] == 'Completed') $badge = 'info';
+                                            if($row['status'] == 'Checked-Out') $badge = 'info';
 
                                             echo "<td><span class='badge badge-modern badge-$badge'>" . $row['status'] . "</span></td>";
                                             
-                                            // Action Buttons
-                                            echo "<td class='text-end'>
-                                                    <button class='action-btn' title='View'><i class='bi bi-eye'></i></button>
-                                                    <button class='action-btn' title='Edit'><i class='bi bi-pencil'></i></button>
-                                                  </td>";
                                             echo "</tr>";
                                         }
                                     } else {
-                                        echo "<tr><td colspan='6' class='text-center py-5'>
+                                        echo "<tr><td colspan='5' class='text-center py-5'>
                                                 <i class='bi bi-inbox fs-1 text-muted d-block mb-3'></i>
                                                 <p class='text-muted'>No reservations found in database.</p>
                                               </td></tr>";

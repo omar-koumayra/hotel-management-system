@@ -3,7 +3,7 @@ include 'db.php';
 $message = "";
 
     // Update reservation statuses automatically
-$conn->query("CALL update_reservation_status()");
+$conn->query("CALL update_reservations_and_rooms()");
 
 
 // 1. Fetch Guests for Dropdown
@@ -24,13 +24,23 @@ if(isset($_POST['submit'])){
     $check_in = $_POST['check_in'];
     $check_out = $_POST['check_out'];
     
-    $sql_amount="SELECT count(*) FROM ROOMS WHERE type_id=? AND status='Available'";
-        $stmt_room = $conn->prepare($sql_amount);
-        $stmt_room->bind_param("i", $type_id);
-        $stmt_room->execute();
-        $stmt_room->bind_result($amount);
-        $stmt_room->fetch();
-        $stmt_room->close();
+    // Find a free room: right type, not under maintenance, and no booking on these dates
+    $sql_room = "SELECT r.room_id FROM ROOMS r
+                 WHERE r.type_id = ? AND r.status <> 'Maintenance'
+                 AND NOT EXISTS (
+                     SELECT 1 FROM RESERVATIONS b
+                     WHERE b.room_id = r.room_id
+                     AND b.status <> 'Cancelled'
+                     AND b.check_in_date < ? AND b.check_out_date > ?
+                 )
+                 ORDER BY r.room_number LIMIT 1";
+    $room_id = null;
+    $stmt_room = $conn->prepare($sql_room);
+    $stmt_room->bind_param("iss", $type_id, $check_out, $check_in);
+    $stmt_room->execute();
+    $stmt_room->bind_result($room_id);
+    $stmt_room->fetch();
+    $stmt_room->close();
 
     // Validation: Check dates
     if (strtotime($check_out) <= strtotime($check_in)  ) {
@@ -40,10 +50,10 @@ if(isset($_POST['submit'])){
                         <button type='button' class='btn-close' data-bs-dismiss='alert'></button>
                     </div>";
     }
-    elseif ($amount <= 0) {
+    elseif (!$room_id) {
         $message = "<div class='alert alert-danger alert-dismissible fade show border-0 shadow-sm'>
                         <i class='bi bi-exclamation-triangle-fill me-2'></i>
-                        <strong>Unavailable!</strong> No available rooms for the selected type.
+                        <strong>Unavailable!</strong> No room of this type is free on these dates.
                         <button type='button' class='btn-close' data-bs-dismiss='alert'></button>
                     </div>";
     }
@@ -66,13 +76,6 @@ if(isset($_POST['submit'])){
         
         $total_amount = $base_price * $days;
 
-        $sql_room = "SELECT room_id FROM ROOMS WHERE type_id = ? AND status = 'Available' LIMIT 1";
-        $stmt_room = $conn->prepare($sql_room);
-        $stmt_room->bind_param("i", $type_id);
-        $stmt_room->execute();
-        $stmt_room->bind_result($room_id);
-        $stmt_room->fetch();
-        $stmt_room->close();
         
         // Insert Reservation
         $stmt = $conn->prepare("INSERT INTO RESERVATIONS 
@@ -87,11 +90,11 @@ if(isset($_POST['submit'])){
     $total_amount
 );
 
-        // Automatically update reservation statuses and room availability
-$conn->query("CALL update_reservations_and_rooms()");
 
         
         if ($stmt->execute()) {
+            // Set today's status for the reservation and its room
+            $conn->query("CALL update_reservations_and_rooms()");
             $message = "<div class='alert alert-success alert-dismissible fade show border-0 shadow-sm'>
                             <i class='bi bi-check-circle-fill me-2'></i>
                             <strong>Success!</strong> Reservation created! Total: $" . number_format($total_amount, 2) . "

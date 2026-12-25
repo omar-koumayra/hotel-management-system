@@ -20,9 +20,9 @@ if(isset($_GET['msg'])) {
 
 // Build SQL query with search filters - Simple version
 $sql = "SELECT r.reservation_id, g.name, rt.type_name, r.check_in_date, r.check_out_date, r.total_amount, r.status
-        FROM reservations r
-        JOIN guests g ON r.guest_id = g.guest_id
-        JOIN room_types rt ON r.room_type_id = rt.type_id
+        FROM RESERVATIONS r
+        JOIN GUESTS g ON r.guest_id = g.guest_id
+        JOIN ROOM_TYPES rt ON r.room_type_id = rt.type_id
         WHERE 1=1";
 
 // Search by name
@@ -451,9 +451,6 @@ $result = $conn->query($sql);
                     <a href="add_reservation.php" class="btn btn-new me-2">
                         <i class="bi bi-plus-lg"></i> New Reservation
                     </a>
-                    <button class="btn btn-export">
-                        <i class="bi bi-download"></i> Export
-                    </button>
                 </div>
             </div>
 
@@ -486,10 +483,10 @@ $result = $conn->query($sql);
                             <label class="form-label text-muted small fw-bold mb-2">STATUS</label>
                             <select name="status" class="form-select select-input">
                                 <option value="">All Statuses</option>
-                                <option value="Confirmed" <?php echo (isset($_GET['status']) && $_GET['status']=='Confirmed') ? 'selected' : ''; ?>>Confirmed</option>
-                                <option value="Pending" <?php echo (isset($_GET['status']) && $_GET['status']=='Pending') ? 'selected' : ''; ?>>Pending</option>
+                                <option value="Upcoming" <?php echo (isset($_GET['status']) && $_GET['status']=='Upcoming') ? 'selected' : ''; ?>>Upcoming</option>
+                                <option value="Ongoing" <?php echo (isset($_GET['status']) && $_GET['status']=='Ongoing') ? 'selected' : ''; ?>>Ongoing</option>
                                 <option value="Cancelled" <?php echo (isset($_GET['status']) && $_GET['status']=='Cancelled') ? 'selected' : ''; ?>>Cancelled</option>
-                                <option value="Completed" <?php echo (isset($_GET['status']) && $_GET['status']=='Completed') ? 'selected' : ''; ?>>Completed</option>
+                                <option value="Checked-Out" <?php echo (isset($_GET['status']) && $_GET['status']=='Checked-Out') ? 'selected' : ''; ?>>Checked-Out</option>
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -541,10 +538,10 @@ $result = $conn->query($sql);
                                     
                                     // Status Badge Logic
                                     $color = 'secondary';
-                                    if($row['status'] == 'Confirmed') $color = 'success';
-                                    if($row['status'] == 'Pending') $color = 'warning';
+                                    if($row['status'] == 'Upcoming') $color = 'success';
+                                    if($row['status'] == 'Ongoing') $color = 'warning';
                                     if($row['status'] == 'Cancelled') $color = 'danger';
-                                    if($row['status'] == 'Completed') $color = 'info';
+                                    if($row['status'] == 'Checked-Out') $color = 'info';
 
                                     echo "<td><span class='badge-modern badge-$color'>" . $row['status'] . "</span></td>";
                                     

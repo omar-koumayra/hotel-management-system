@@ -97,7 +97,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
 <div class="col-md-2 sidebar p-0 d-none d-md-flex flex-column h-100">
     
     <div class="d-flex align-items-center justify-content-center p-3 border-bottom border-dark sidebar-header">
-        <h4 class="text-white m-0 fs-5 fw-bold"><i class="bi bi-buildings-fill text-primary"></i> HMS Admin</h4>
+        <h4 class="text-dark m-0 fs-5 fw-bold"><i class="bi bi-buildings-fill text-primary"></i> HMS Admin</h4>
     </div>
     
     <div class="py-2 flex-grow-1">
@@ -126,7 +126,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <a href="rooms.php" class="<?php echo ($current_page == 'rooms.php') ? 'active' : ''; ?>">
             <i class="bi bi-houses"></i> Manage Rooms
         </a>
-        <a href="houseKeeping.php" class="<?php echo ($current_page == 'houseKeeping.php') ? 'active' : ''; ?>"">
+        <a href="housekeeping.php" class="<?php echo ($current_page == 'housekeeping.php') ? 'active' : ''; ?>">
             <i class="bi bi-broom"></i> Housekeeping
         </a>
         <a href="#" class="text-muted-link" title="Coming Soon">
@@ -146,7 +146,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
         <div class="d-flex align-items-center">
             <div class="bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2 flex-shrink-0" style="width: 36px; height: 36px;">A</div>
             <div class="small">
-                <div class="fw-bold text-white">Admin User</div>
+                <div class="fw-bold text-dark">Admin User</div>
                 <div class="text-muted" style="font-size: 0.75rem;">Manager</div>
             </div>
         </div>

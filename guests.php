@@ -541,7 +541,7 @@ $result = $conn->query($sql);
                                                 <i class='bi bi-envelope me-1'></i> " . htmlspecialchars($row["email"]) . "
                                             </div>
                                             <div class='contact-info'>
-                                                <i class='bi bi-telephone me-1'></i> " . htmlspecialchars($row["phone"]) . "
+                                                <i class='bi bi-telephone me-1'></i> " . htmlspecialchars($row["phone"] ?? "") . "
                                             </div>
                                           </td>";
                                     
@@ -560,9 +560,6 @@ $result = $conn->query($sql);
                                     echo "<td><span class='badge-vip $badge_class'>$icon" . $row["vip_status"] . "</span></td>";
                                     
                                     echo "<td class='text-end'>
-                                            <button class='btn-action' title='View Profile'>
-                                                <i class='bi bi-person-badge'></i>
-                                            </button>
                                             <a href='delete_guest.php?id=" . $row["guest_id"] . "' 
                                                onclick='return confirm(\"Are you sure you want to delete this guest?\");' 
                                                class='btn-action btn-delete' 

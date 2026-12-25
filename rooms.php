@@ -31,6 +31,11 @@ if (isset($_GET['msg'])) {
                     <i class='bi bi-check-circle-fill me-2'></i> Room added successfully
                     <button class='btn-close' data-bs-dismiss='alert'></button>
                 </div>";
+    } elseif ($_GET['msg']=="error") {
+        $msg = "<div class='alert alert-danger alert-dismissible fade show'>
+                    <i class='bi bi-exclamation-triangle-fill me-2'></i> " . htmlspecialchars($_GET['details'] ?? 'Something went wrong') . "
+                    <button class='btn-close' data-bs-dismiss='alert'></button>
+                </div>";
     } elseif ($_GET['msg']=="deleted") {
         $msg = "<div class='alert alert-success alert-dismissible fade show'>
                     <i class='bi bi-check-circle-fill me-2'></i> Room deleted successfully
@@ -162,7 +167,7 @@ body { background:#f5f7fa; font-family: 'Inter', sans-serif; }
             <form action="add_room.php" method="post">
                 <div class="modal-header">
                     <h5 class="fw-bold">Add Room</h5>
-                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <input name="room_number" class="form-control mb-3" placeholder="Room Number" required>
@@ -183,7 +188,7 @@ body { background:#f5f7fa; font-family: 'Inter', sans-serif; }
                     </select>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" name="add_room" class="btn-new">Save</button>
                 </div>
             </form>

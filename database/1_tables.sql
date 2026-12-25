@@ -19,12 +19,12 @@ DROP TABLE IF EXISTS GUESTS;
       GUESTS
 -------------------------- */
 CREATE TABLE GUESTS (
-    guest_id INT NOT NULL,
+    guest_id INT NOT NULL AUTO_INCREMENT,
     name VARCHAR(255),
     email VARCHAR(255),
     phone VARCHAR(255),
     vip_status VARCHAR(255),
-    created_at DATE,
+    created_at DATE DEFAULT (CURRENT_DATE),
     PRIMARY KEY (guest_id)
 );
 
@@ -32,7 +32,7 @@ CREATE TABLE GUESTS (
       STAFF
 -------------------------- */
 CREATE TABLE STAFF (
-    staff_id INT NOT NULL,
+    staff_id INT NOT NULL AUTO_INCREMENT,
     name VARCHAR(255),
     position VARCHAR(255),
     phone VARCHAR(255),
@@ -43,7 +43,7 @@ CREATE TABLE STAFF (
       ROOM_TYPES
 -------------------------- */
 CREATE TABLE ROOM_TYPES (
-    type_id INT NOT NULL,
+    type_id INT NOT NULL AUTO_INCREMENT,
     type_name VARCHAR(255),
     base_price DECIMAL(10,2),
     max_occupancy INT,
@@ -56,12 +56,17 @@ CREATE TABLE ROOM_TYPES (
       ROOMS
 -------------------------- */
 CREATE TABLE ROOMS (
-    room_id INT NOT NULL,
+    room_id INT NOT NULL AUTO_INCREMENT,
     type_id INT NOT NULL,
     room_number VARCHAR(255),
     floor INT,
     status VARCHAR(255),
+    assigned_staff INT NULL,
     PRIMARY KEY (room_id),
+
+    FOREIGN KEY (assigned_staff)
+        REFERENCES STAFF(staff_id)
+        ON DELETE SET NULL,
 
     FOREIGN KEY (type_id)
         REFERENCES ROOM_TYPES(type_id)
@@ -73,7 +78,7 @@ CREATE TABLE ROOMS (
       HOUSEKEEPING
 -------------------------- */
 CREATE TABLE HOUSEKEEPING (
-    task_id INT NOT NULL,
+    task_id INT NOT NULL AUTO_INCREMENT,
     room_id INT NOT NULL,
     staff_id INT NOT NULL,
     status VARCHAR(255),
@@ -81,20 +86,18 @@ CREATE TABLE HOUSEKEEPING (
 
     FOREIGN KEY (room_id)
         REFERENCES ROOMS(room_id)
-        ON UPDATE RESTRICT
-        ON DELETE RESTRICT,
+        ON DELETE CASCADE,
 
     FOREIGN KEY (staff_id)
         REFERENCES STAFF(staff_id)
-        ON UPDATE RESTRICT
-        ON DELETE RESTRICT
+        ON DELETE CASCADE
 );
 
 /* -------------------------
       RESERVATIONS
 -------------------------- */
 CREATE TABLE RESERVATIONS (
-    reservation_id INT NOT NULL,
+    reservation_id INT NOT NULL AUTO_INCREMENT,
     guest_id INT NOT NULL,
     room_id INT NOT NULL,
     room_type_id INT NOT NULL,
@@ -102,11 +105,12 @@ CREATE TABLE RESERVATIONS (
     check_out_date DATE,
     total_amount DECIMAL(10,2),
     status VARCHAR(255),
-    created_at DATE,
+    created_at DATE DEFAULT (CURRENT_DATE),
     PRIMARY KEY (reservation_id),
 
     FOREIGN KEY (guest_id)
-        REFERENCES GUESTS(guest_id),
+        REFERENCES GUESTS(guest_id)
+        ON DELETE CASCADE,
 
     FOREIGN KEY (room_id)
         REFERENCES ROOMS(room_id),
@@ -119,7 +123,7 @@ CREATE TABLE RESERVATIONS (
       PAYMENTS
 -------------------------- */
 CREATE TABLE PAYMENTS (
-    payment_id INT NOT NULL,
+    payment_id INT NOT NULL AUTO_INCREMENT,
     reservation_id INT NOT NULL,
     amount DECIMAL(10,2),
     payment_date DATETIME,
@@ -129,4 +133,5 @@ CREATE TABLE PAYMENTS (
 
     FOREIGN KEY (reservation_id)
         REFERENCES RESERVATIONS(reservation_id)
+        ON DELETE CASCADE
 );

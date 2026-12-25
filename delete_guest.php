@@ -7,18 +7,9 @@ $id = intval($_GET['id']);
 // Handle Delete
 if (isset($_POST['confirm']) && $_POST['confirm'] == 'yes') {
     
-    $sql = "SELECT room_id FROM RESERVATIONS WHERE guest_id = ?";
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("i", $id);
-    $stmt->execute();
-    $stmt->bind_result($room_id);
-    $stmt->fetch();
-    $stmt->close();
-
-
-
     if ($conn->query("DELETE FROM GUESTS WHERE guest_id = $id")) {
-         $conn->query("UPDATE ROOMS SET status = 'Available' WHERE room_id = $room_id");
+        // Their reservations and payments are deleted too (ON DELETE CASCADE), so refresh the rooms
+        $conn->query("CALL update_reservations_and_rooms()");
         header("Location: guests.php?msg=deleted");
     } else {
         header("Location: guests.php?msg=error");

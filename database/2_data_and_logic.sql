@@ -21,14 +21,14 @@ INSERT INTO ROOMS (room_id, room_number, type_id, floor, status) VALUES
 (11, '303', 1, 3, 'Available'),
 (12, '401', 3, 4, 'Available');
 
-INSERT INTO GUESTS (guest_id, name, email, vip_status) VALUES 
-(1, 'John Doe', 'john@email.com', 'Regular'),
-(2, 'Sarah Connor', 'sarah@skynet.com', 'Gold'),
-(3, 'Bruce Wayne', 'bruce@wayne.com', 'Platinum');
+INSERT INTO GUESTS (guest_id, name, email, phone, vip_status) VALUES 
+(1, 'John Doe', 'john@example.com', '555-0101', 'Regular'),
+(2, 'Sarah Connor', 'sarah@example.com', '555-0102', 'Gold'),
+(3, 'Bruce Wayne', 'bruce@example.com', '555-0103', 'Platinum');
 
-INSERT INTO STAFF (staff_id, name, position) VALUES 
-(1, 'Alice', 'Maid'),
-(2, 'Bob', 'Manager');
+INSERT INTO STAFF (staff_id, name, position, phone) VALUES 
+(1, 'Alice', 'Maid', '555-0111'),
+(2, 'Bob', 'Manager', '555-0112');
 
 INSERT INTO HOUSEKEEPING (task_id, room_id, staff_id, status) VALUES 
 (1, 2, 1, 'Pending');
@@ -44,9 +44,12 @@ CREATE TRIGGER trg_room_occupied_after_reservation
 AFTER INSERT ON RESERVATIONS
 FOR EACH ROW
 BEGIN
-    UPDATE ROOMS
-    SET status = 'Occupied'
-    WHERE room_id = NEW.room_id;
+    -- A booking for later must not mark the room as occupied today
+    IF NEW.check_in_date <= CURRENT_DATE() AND NEW.check_out_date >= CURRENT_DATE() THEN
+        UPDATE ROOMS
+        SET status = 'Occupied'
+        WHERE room_id = NEW.room_id;
+    END IF;
 END$$
 
 DELIMITER ;
@@ -57,9 +60,12 @@ CREATE TRIGGER trg_room_available_after_reservation_delete
 BEFORE DELETE ON RESERVATIONS
 FOR EACH ROW
 BEGIN
-    UPDATE ROOMS
-    SET status = 'Available'
-    WHERE room_id = OLD.room_id;
+    -- Only a stay that is happening now frees the room
+    IF OLD.check_in_date <= CURRENT_DATE() AND OLD.check_out_date >= CURRENT_DATE() THEN
+        UPDATE ROOMS
+        SET status = 'Available'
+        WHERE room_id = OLD.room_id AND status = 'Occupied';
+    END IF;
 END$$
 
 DELIMITER ;
@@ -79,13 +85,12 @@ CREATE PROCEDURE update_reservations_and_rooms()
 BEGIN
     DECLARE done INT DEFAULT FALSE;
     DECLARE v_reservation_id INT;
-    DECLARE v_room_id INT;
     DECLARE v_check_in DATE;
     DECLARE v_check_out DATE;
 
     -- Cursor to loop through reservations
     DECLARE res_cursor CURSOR FOR
-        SELECT reservation_id, room_id, check_in_date, check_out_date
+        SELECT reservation_id, check_in_date, check_out_date
         FROM RESERVATIONS;
 
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
@@ -93,7 +98,7 @@ BEGIN
     OPEN res_cursor;
 
     res_loop: LOOP
-        FETCH res_cursor INTO v_reservation_id, v_room_id, v_check_in, v_check_out;
+        FETCH res_cursor INTO v_reservation_id, v_check_in, v_check_out;
         IF done THEN
             LEAVE res_loop;
         END IF;
@@ -104,35 +109,31 @@ BEGIN
             SET status = 'Checked-Out' 
             WHERE reservation_id = v_reservation_id;
 
-            -- Make the room available
-            UPDATE ROOMS
-            SET status = 'Available'
-            WHERE room_id = v_room_id;
-
         ELSEIF v_check_in <= CURRENT_DATE() AND v_check_out >= CURRENT_DATE() THEN
             UPDATE RESERVATIONS 
             SET status = 'Ongoing' 
             WHERE reservation_id = v_reservation_id;
 
-            -- Make the room occupied
-            UPDATE ROOMS
-            SET status = 'Occupied'
-            WHERE room_id = v_room_id;
-
         ELSEIF v_check_in > CURRENT_DATE() THEN
             UPDATE RESERVATIONS 
             SET status = 'Upcoming' 
             WHERE reservation_id = v_reservation_id;
-
-            -- Keep the room available for future reservation
-            UPDATE ROOMS
-            SET status = 'Available'
-            WHERE room_id = v_room_id;
         END IF;
 
     END LOOP res_loop;
 
     CLOSE res_cursor;
+
+    -- Set the rooms once, after every reservation has its status.
+    -- One room can have several reservations, so the loop can't decide this.
+    UPDATE ROOMS
+    SET status = 'Available'
+    WHERE status = 'Occupied'
+      AND room_id NOT IN (SELECT room_id FROM RESERVATIONS WHERE status = 'Ongoing');
+
+    UPDATE ROOMS
+    SET status = 'Occupied'
+    WHERE room_id IN (SELECT room_id FROM RESERVATIONS WHERE status = 'Ongoing');
 END$$
 
 DELIMITER ;

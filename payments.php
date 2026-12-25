@@ -10,7 +10,7 @@ if(isset($_POST['add_payment'])) {
     $status = $_POST['status'];
 
     // Check if reservation exists
-    $res_check = $conn->prepare("SELECT reservation_id FROM RESERVATIONS WHERE reservation_id=? AND status='Confirmed'");
+    $res_check = $conn->prepare("SELECT reservation_id FROM RESERVATIONS WHERE reservation_id=? AND status IN ('Confirmed','Upcoming','Ongoing')");
     $res_check->bind_param("i", $reservation_id);
     $res_check->execute();
     $res_check->store_result();
@@ -83,12 +83,12 @@ $sql = "SELECT p.*, g.name AS guest_name
         ORDER BY p.payment_date DESC";
 $payments_result = $conn->query($sql);
 
-// Fetch only confirmed reservations for Add Payment
+// Fetch only current and upcoming reservations for Add Payment
 $reservations_result = $conn->query("
     SELECT r.reservation_id, g.name 
     FROM RESERVATIONS r
     JOIN GUESTS g ON r.guest_id = g.guest_id
-    WHERE r.status='Confirmed'
+    WHERE r.status IN ('Confirmed','Upcoming','Ongoing')
 ");
 $reservations = [];
 if($reservations_result) {

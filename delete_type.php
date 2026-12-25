@@ -48,13 +48,11 @@ $total_dependencies = $count_rooms + $count_reservations;
 // 3. HANDLE DELETION
 if ($total_dependencies == 0 || (isset($_POST['confirm']) && $_POST['confirm'] == 'yes')) {
     
+    // Any failed step throws, so everything is rolled back together
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $conn->begin_transaction();
 
     try {
-        // NUCLEAR OPTION: Disable Foreign Key Checks
-        // This allows us to delete the Room Type even if deep records (Payments, Housekeeping) exist.
-        // Those records will become 'orphans' (safe for this project).
-        $conn->query("SET FOREIGN_KEY_CHECKS=0");
 
         // Step A: Delete Reservations
         $stmt = $conn->prepare("DELETE FROM RESERVATIONS WHERE room_type_id = ?");
@@ -74,8 +72,6 @@ if ($total_dependencies == 0 || (isset($_POST['confirm']) && $_POST['confirm'] =
         $stmt->execute();
         $stmt->close();
 
-        // Re-enable Checks
-        $conn->query("SET FOREIGN_KEY_CHECKS=1");
 
         $conn->commit();
         header("Location: room_types.php?msg=deleted");
@@ -83,7 +79,6 @@ if ($total_dependencies == 0 || (isset($_POST['confirm']) && $_POST['confirm'] =
 
     } catch (Exception $e) {
         $conn->rollback();
-        $conn->query("SET FOREIGN_KEY_CHECKS=1"); // Ensure we turn it back on
         header("Location: room_types.php?msg=error&details=" . urlencode($e->getMessage()));
         exit();
     }
